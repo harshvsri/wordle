@@ -1,11 +1,13 @@
 pub mod guesser;
+pub mod macros;
 
 use std::collections::HashSet;
 
-const DICTIONARY: &'static str = include_str!("../dictionary.txt");
 pub const ANSWERS: &'static str = include_str!("../answers.txt");
-pub const WORD_LEN: usize = 5;
-pub const MAX_ATTEMPTS: u8 = 32;
+const DICTIONARY: &'static str = include_str!("../dictionary.txt");
+const WORD_LEN: usize = 5;
+const MAX_ATTEMPTS: u8 = 32;
+const MAGICAL_FIRST_GUESS: &'static str = "tares";
 
 #[derive(Debug)]
 pub struct Guess {

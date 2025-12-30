@@ -1,4 +1,4 @@
-use crate::{Color, DICTIONARY, Guess, Guesser};
+use crate::{Color, DICTIONARY, Guess, Guesser, MAGICAL_FIRST_GUESS};
 
 pub struct Naive {
     words: Vec<(&'static str, usize)>,
@@ -30,7 +30,7 @@ impl Guesser for Naive {
             self.words.retain(|(word, _)| last.matches(word));
         } else {
             // Default first guess
-            return "tares";
+            return MAGICAL_FIRST_GUESS;
         }
 
         let mut best_candidate = None;
