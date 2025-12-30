@@ -1,4 +1,4 @@
-pub mod algorithms;
+pub mod guesser;
 
 use std::collections::HashSet;
 
@@ -15,6 +15,13 @@ pub struct Guess {
 
 impl Guess {
     pub fn matches(&self, other: &str) -> bool {
+        // If guess G gives mask M against the answer A,
+        // Then guess G* should also give mask M againt the answer G.
+        return Color::compute(other, self.word) == self.mask;
+    }
+
+    //  BUG: This implementation is not correct needs some fix later.
+    pub fn __matches__(&self, other: &str) -> bool {
         assert_eq!(self.word.len(), WORD_LEN);
         assert_eq!(other.len(), WORD_LEN);
         // This will keep track of chars used in the other.
