@@ -139,15 +139,15 @@ impl Color {
 
         let (answer, guess) = (answer.as_bytes(), guess.as_bytes());
         let mut mask = [Color::Gray; WORD_LEN];
-        let mut counts = [0u8; 26];
-        for b in answer {
-            counts[(b - b'a') as usize] += 1;
+        let mut counts = [0u8; 128];
+        for &b in answer {
+            counts[b as usize] += 1;
         }
 
         // A Green color is alloted if we have the char in answer and is at same index
         for i in 0..WORD_LEN {
             if answer[i] == guess[i] {
-                counts[(answer[i] - b'a') as usize] -= 1;
+                counts[answer[i] as usize] -= 1;
                 mask[i] = Color::Green
             }
         }
@@ -158,7 +158,7 @@ impl Color {
                 continue;
             }
 
-            let idx = (guess[i] - b'a') as usize;
+            let idx = guess[i] as usize;
             if counts[idx] > 0 {
                 mask[i] = Color::Yellow;
                 counts[idx] -= 1;
