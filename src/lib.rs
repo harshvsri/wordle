@@ -105,9 +105,8 @@ impl Wordle {
         // Originally wordle only allows 6 atttemps, but we can make more while fine tuning algo
         for i in 1..=MAX_ATTEMPTS {
             let guess = guesser.guess(&history);
-
-            // This seems to be a pretty trivial check, maybe we can remove this
             assert!(self.dictionary.contains(guess));
+
             if let Some(last) = history.last()
                 && guess == last.word
             {
@@ -118,6 +117,7 @@ impl Wordle {
             if guess == answer {
                 return Some(i);
             }
+
             let mask = Color::compute(answer, &guess);
             history.push(Guess { word: guess, mask });
         }
@@ -136,14 +136,18 @@ impl Color {
     pub fn compute(answer: &str, guess: &str) -> [Self; 5] {
         assert_eq!(answer.len(), WORD_LEN);
         assert_eq!(guess.len(), WORD_LEN);
-        // This will keep track of chars used in the answer.
-        let mut used = [false; WORD_LEN];
+
+        let (answer, guess) = (answer.as_bytes(), guess.as_bytes());
         let mut mask = [Color::Gray; WORD_LEN];
+        let mut counts = [0u8; 26];
+        for b in answer {
+            counts[(b - b'a') as usize] += 1;
+        }
 
         // A Green color is alloted if we have the char in answer and is at same index
         for i in 0..WORD_LEN {
-            if answer.as_bytes()[i] == guess.as_bytes()[i] {
-                used[i] = true;
+            if answer[i] == guess[i] {
+                counts[(answer[i] - b'a') as usize] -= 1;
                 mask[i] = Color::Green
             }
         }
@@ -154,14 +158,10 @@ impl Color {
                 continue;
             }
 
-            let c = guess.as_bytes()[i];
-            if let Some((idx, _)) = answer
-                .bytes()
-                .enumerate()
-                .find(|&(idx, ch)| ch == c && !used[idx])
-            {
-                used[idx] = true;
+            let idx = (guess[i] - b'a') as usize;
+            if counts[idx] > 0 {
                 mask[i] = Color::Yellow;
+                counts[idx] -= 1;
             }
         }
 
