@@ -31,6 +31,7 @@ impl Guesser for Naive {
         if let Some(last) = history.last() {
             self.words.retain(|word, _| last.matches(word));
         } else {
+            // Default first guess
             return "tares";
         }
 

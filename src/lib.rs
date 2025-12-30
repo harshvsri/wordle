@@ -4,6 +4,8 @@ use std::collections::HashSet;
 
 const DICTIONARY: &'static str = include_str!("../dictionary.txt");
 pub const ANSWERS: &'static str = include_str!("../answers.txt");
+pub const WORD_LEN: usize = 5;
+pub const MAX_ATTEMPTS: u8 = 32;
 
 #[derive(Debug)]
 pub struct Guess {
@@ -12,14 +14,14 @@ pub struct Guess {
 }
 
 impl Guess {
-    // FIX: This is very hot funvtion and needs to be optimised.
     pub fn matches(&self, other: &str) -> bool {
-        assert_eq!(self.word.len(), 5);
-        assert_eq!(other.len(), 5);
-        let mut used = [false; 5];
+        assert_eq!(self.word.len(), WORD_LEN);
+        assert_eq!(other.len(), WORD_LEN);
+        // This will keep track of chars used in the other.
+        let mut used = [false; WORD_LEN];
 
         // For the green color the other must contain the same letter at same index
-        for i in 0..5 {
+        for i in 0..WORD_LEN {
             if self.mask[i] == Color::Green {
                 if self.word.as_bytes()[i] != other.as_bytes()[i] {
                     return false;
@@ -31,11 +33,12 @@ impl Guess {
         // For yellow the word must be in the other word at any index.
         // Here we may need to track what chars have been used of the other.
         // Find the first index that sattisfies the condition and mark it as used.
-        for i in 0..5 {
-            let c = self.word.as_bytes()[i] as char;
+        for i in 0..WORD_LEN {
             if self.mask[i] == Color::Yellow {
+                let c = self.word.as_bytes()[i];
+
                 if let Some((idx, _)) = other
-                    .chars()
+                    .bytes()
                     .enumerate()
                     .find(|&(idx, ch)| ch == c && !used[idx])
                 {
@@ -47,10 +50,15 @@ impl Guess {
         }
 
         // For the gray the char should not be preesnt in the unused group of words.
-        for i in 0..5 {
+        for i in 0..WORD_LEN {
             if self.mask[i] == Color::Gray {
-                let ch = self.word.as_bytes()[i] as char;
-                if other.chars().enumerate().any(|(i, c)| c == ch && !used[i]) {
+                let c = self.word.as_bytes()[i];
+
+                if other
+                    .bytes()
+                    .enumerate()
+                    .any(|(idx, ch)| ch == c && !used[idx])
+                {
                     return false;
                 }
             }
@@ -88,14 +96,15 @@ impl Wordle {
         let mut history = Vec::new();
 
         // Originally wordle only allows 6 atttemps, but we can make more while fine tuning algo
-        for i in 1..=32 {
+        for i in 1..=MAX_ATTEMPTS {
             let guess = guesser.guess(&history);
-            // println!("Guess[{i}] -> {guess}");
+
+            // This seems to be a pretty trivial check, maybe we can remove this
             assert!(self.dictionary.contains(guess));
             if let Some(last) = history.last()
                 && guess == last.word
             {
-                // This should not really happen.
+                // We are repeating the guess, which should not really happen.
                 return None;
             }
 
@@ -118,27 +127,29 @@ pub enum Color {
 
 impl Color {
     pub fn compute(answer: &str, guess: &str) -> [Self; 5] {
-        assert_eq!(answer.len(), 5);
-        assert_eq!(guess.len(), 5);
+        assert_eq!(answer.len(), WORD_LEN);
+        assert_eq!(guess.len(), WORD_LEN);
         // This will keep track of chars used in the answer.
-        let mut used = [false; 5];
-        let mut mask = [Color::Gray; 5];
+        let mut used = [false; WORD_LEN];
+        let mut mask = [Color::Gray; WORD_LEN];
 
         // A Green color is alloted if we have the char in answer and is at same index
-        for (i, (a, g)) in answer.chars().zip(guess.chars()).enumerate() {
-            if a == g {
+        for i in 0..WORD_LEN {
+            if answer.as_bytes()[i] == guess.as_bytes()[i] {
                 used[i] = true;
                 mask[i] = Color::Green
             }
         }
 
         // A Yellow color is alloted if we have the char in answer but not used as Green
-        for (i, c) in guess.chars().enumerate() {
+        for i in 0..WORD_LEN {
             if mask[i] == Color::Green {
                 continue;
             }
+
+            let c = guess.as_bytes()[i];
             if let Some((idx, _)) = answer
-                .chars()
+                .bytes()
                 .enumerate()
                 .find(|&(idx, ch)| ch == c && !used[idx])
             {
@@ -146,6 +157,7 @@ impl Color {
                 mask[i] = Color::Yellow;
             }
         }
+
         mask
     }
 
