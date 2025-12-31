@@ -1,4 +1,5 @@
 use crate::{Color, DICTIONARY, Guess, Guesser, MAGICAL_FIRST_GUESS, PATTERNS};
+use itertools::Itertools;
 
 pub struct Naive {
     words: Vec<(&'static str, usize)>,
@@ -14,6 +15,7 @@ impl Naive {
                     let (k, v) = l.split_once(" ").expect("Must contain word <space> freq.");
                     (k, v.parse::<usize>().expect("Freq must be a valid number."))
                 })
+                .sorted_unstable_by_key(|&(_, count)| std::cmp::Reverse(count))
                 .collect::<Vec<_>>(),
             patterns: PATTERNS
                 .get_or_init(|| Color::patterns().collect())
@@ -40,7 +42,8 @@ impl Guesser for Naive {
         let mut best_candidate = None;
         let total_freq = self.words.iter().map(|(_, f)| f).sum::<usize>();
 
-        for &(word, freq) in &self.words {
+        let word_count = (self.words.len() / 4).max(16);
+        for &(word, freq) in self.words.iter().take(word_count) {
             // [word1, word2, .., wor_n]
             // The score for any word_i is sum of score of each possible pattern we *might* see as
             // a result of guessing it, multiplied by the probability of pattern frequency.
@@ -68,7 +71,6 @@ impl Guesser for Naive {
             self.patterns.retain(check_pattern);
 
             let p_word = freq as f32 / total_freq as f32;
-            // let score = 0.0 - (p_word * p_word.log2());
             let score = -sum * p_word;
             let candidate = Candidate { word, score };
             // dbg!(&candidate);
