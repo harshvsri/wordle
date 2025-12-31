@@ -1,13 +1,14 @@
 pub mod guesser;
 pub mod macros;
 
-use std::collections::HashSet;
+use std::{cell::OnceCell, collections::HashSet};
 
 pub const ANSWERS: &'static str = include_str!("../answers.txt");
 const DICTIONARY: &'static str = include_str!("../dictionary.txt");
 const WORD_LEN: usize = 5;
 const MAX_ATTEMPTS: u8 = 32;
 const MAGICAL_FIRST_GUESS: &'static str = "tares";
+const PATTERNS: OnceCell<Vec<[Color; 5]>> = OnceCell::new();
 
 #[derive(Debug)]
 pub struct Guess {
