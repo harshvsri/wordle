@@ -3,10 +3,6 @@ name = "wordle"
 version = "0.1.0"
 edition = "2024"
 
-[profile.release]
-# lto = "fat"
-# panic = "abort"
-debug = true
-
 [dependencies]
 itertools = "0.14.0"
+term_size = "0.3.2"
